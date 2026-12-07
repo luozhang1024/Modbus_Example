@@ -1,7 +1,20 @@
 #include "stm32f10x_it.h"
 #include "modbus_slave.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
-/* 系统毫秒计数由 SysTick 中断维护，主循环只读取。 */
+/* GetTick() 的单位固定为 ms，不支持跳过 SysTick 中断的无节拍模式。 */
+#if (configUSE_TICKLESS_IDLE != 0)
+#error "The BSP millisecond counter requires configUSE_TICKLESS_IDLE == 0"
+#endif
+#if (INCLUDE_xTaskGetSchedulerState != 1)
+#error "SysTick_Handler requires INCLUDE_xTaskGetSchedulerState == 1"
+#endif
+
+/* RVDS Cortex-M3 移植层实现此函数，但 task.h 不声明它。 */
+extern void xPortSysTickHandler(void);
+
+/* 独立于调度器的毫秒计数，启动调度器前也必须递增。 */
 extern __IO uint32_t g_system_tick_ms;
 
 void NMI_Handler(void)
@@ -37,25 +50,24 @@ void UsageFault_Handler(void)
     }
 }
 
-void SVC_Handler(void)
-{
-    /* 裸机工程未使用 SVC。 */
-}
+/* SVC_Handler 由 FreeRTOS 移植层提供，不能在这里重复定义。 */
 
 void DebugMon_Handler(void)
 {
     /* 调试监视异常未启用。 */
 }
 
-void PendSV_Handler(void)
-{
-    /* 未使用 RTOS，因此 PendSV 保持空实现。 */
-}
+/* PendSV_Handler 同样由 FreeRTOS 移植层提供。 */
 
 void SysTick_Handler(void)
 {
-    /* 1 ms 系统时基。 */
+    /* 必须放在调度器状态判断之外，保证裸机主循环和初始化延时可用。 */
     g_system_tick_ms++;
+
+    /* 包括调度器挂起状态：让内核自行累计挂起期间的节拍。 */
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+        xPortSysTickHandler();
+    }
 }
 
 void USART1_IRQHandler(void)

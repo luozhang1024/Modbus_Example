@@ -5,8 +5,8 @@ __IO uint32_t g_system_tick_ms = 0U;
 
 void SysTick_Init(void)
 {
-    /* SystemCoreClock / 1000 让 SysTick 每 1 ms 触发一次。 */
-    if (SysTick_Config(SystemCoreClock / 1000U) != 0U) {   //原来72MHz表示1s中断一次，也就是计数72000000中断一次为1s,现在缩小1000倍,就是1ms
+    /* 和 FreeRTOSConfig.h 共用节拍频率，每 1 ms 触发一次。 */
+    if (SysTick_Config(SystemCoreClock / BSP_SYSTEM_TICK_HZ) != 0U) {
         while (1) {
         }
     }
