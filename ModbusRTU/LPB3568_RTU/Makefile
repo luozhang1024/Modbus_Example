@@ -1,22 +1,32 @@
-CC ?= gcc
-CFLAGS ?= -O2 -Wall -Wextra -std=c99
-CPPFLAGS ?= -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200809L -Iinclude
-LDFLAGS ?=
-
-TARGET := lpb3568_modbus
-SRCS := \
-	src/main.c \
-	src/modbus_crc.c \
-	src/modbus_master.c \
-	src/serial_port.c
-OBJS := $(SRCS:.c=.o)
-
-.PHONY: all clean
-
-all: $(TARGET)
-
-$(TARGET): $(OBJS)
-	$(CC) $(OBJS) $(LDFLAGS) -o $@
-
+ARCH?=x86
+#定义变量
+TARGET = QMB3568_main
+#存放中间文件的路径
+BUILD_DIR=build
+SRC_DIR=src
+INC_DIR=include
+#源文件
+SRC=$(wildcard $(SRC_DIR)/*.c)
+#目标文件
+OBJS=$(patsubst %.c,$(BUILD_DIR)/%.o,$(notdir $(SRC)))
+#头文件
+DEPS= $(wildcard $(INC_DIR)/*.h)
+#指定头文件路径
+CFLAGS=$(patsubst %,-I%,$(INC_DIR))
+$(info $(ARCH))
+ifeq ($(ARCH),x86)
+CC=gcc
+else
+CC=aarch64-linux-gnu-gcc
+endif
+#目标文件
+$(BUILD_DIR)/$(TARGET): $(OBJS)
+	$(CC) -o $@ $^  $(CFLAGS)
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c 
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -c -o  $@ $< $(CFLAGS)
+.PHONY: clean cleanall
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -rf $(BUILD_DIR)
+cleanall:
+	rm -rf build_*
