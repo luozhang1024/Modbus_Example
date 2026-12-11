@@ -72,7 +72,6 @@
 
 #include "stm32f10x.h"
 #include "bsp_sys.h"
-#include "bsp_usart.h"
 
 
 //针对不同的编译器调用不同的stdint.h文件
@@ -81,9 +80,13 @@
     extern uint32_t SystemCoreClock;
 #endif
 
-//断言
-#define vAssertCalled(char,int) printf("Error:%s,%d\r\n",char,int)
-#define configASSERT(x) if((x)==0) vAssertCalled(__FILE__,__LINE__)
+/* Stop at the failure site without depending on an initialized debug UART. */
+#define configASSERT(x) do { \
+    if (!(x)) { \
+        __disable_irq(); \
+        for (;;) {} \
+    } \
+} while (0)
 
 /************************************************************************
  *               FreeRTOS基础配置配置选项 
